@@ -81,6 +81,16 @@ input[type=number]{width:100%;font:inherit;font-size:17px;padding:10px 12px;bord
 .kpi.hero{grid-column:1/-1;background:#1d1d1f;color:#fff;border:0}
 .kpi.hero small{color:#a1a1a6}
 .kpi.pos strong{color:var(--green)}.kpi.neg strong{color:#d70015}
+.dbars{display:flex;gap:8px;height:120px;margin-top:10px}
+.dcol{flex:1;display:flex;flex-direction:column;align-items:stretch;font-size:11px;color:var(--mute);text-align:center}
+.dpos,.dneg{flex:1;display:flex;flex-direction:column}
+.dpos{justify-content:flex-end}.dneg{justify-content:flex-start;border-top:1px solid var(--line)}
+.dcol i{display:block;border-radius:6px;transition:height .4s cubic-bezier(.2,.8,.2,1);min-height:2px}
+.dpos i{background:var(--green);border-radius:6px 6px 2px 2px}.dneg i{background:#d70015;border-radius:2px 2px 6px 6px}
+.dcol em{font-style:normal;font-weight:600;color:var(--fg);font-size:11px;padding:2px 0;white-space:nowrap}
+.kpis.k3{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.k3 .kpi{padding:12px 14px}.k3 .kpi strong{font-size:clamp(18px,1.7vw,24px)}.k3 .kpi small{font-size:12px}
+@media(max-width:560px){.kpis.k3{grid-template-columns:1fr 1fr}}
+.kpi.hero.pos strong{color:#30d158}.kpi.hero.neg strong{color:#ff6961}
 .bars{display:flex;gap:10px;align-items:flex-end;height:120px;margin-top:16px;padding:0 4px}
 .bar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:12px;color:var(--mute)}
 .bar i{display:block;width:100%;background:var(--blue);border-radius:8px 8px 3px 3px;transition:height .4s cubic-bezier(.2,.8,.2,1);min-height:3px}
@@ -152,7 +162,7 @@ input[type=number]{width:100%;font:inherit;font-size:17px;padding:10px 12px;bord
     <h1>Cloud PACS.<br><span class="grad">Do zero ao SaaS.</span></h1>
     <p class="sub" style="margin:28px auto 0;max-width:760px">Como construir uma plataforma de medicina diagnóstica em nuvem — receber, armazenar, processar e entregar exames de imagem com laudos e integração hospitalar.</p>
     <div class="grid g4" style="margin-top:56px;width:100%;max-width:880px">
-      <div class="card"><div class="big">20</div><p>tópicos</p></div>
+      <div class="card"><div class="big">21</div><p>tópicos</p></div>
       <div class="card"><div class="big">0</div><p>equipamentos médicos próprios</p></div>
       <div class="card"><div class="big">100%</div><p>open source + cloud</p></div>
       <div class="card"><div class="big">12m</div><p>até a comercialização</p></div>
@@ -424,7 +434,7 @@ input[type=number]{width:100%;font:inherit;font-size:17px;padding:10px 12px;bord
         <div class="card" style="margin-top:12px"><small class="mute" style="font-size:13px">Crescimento por ano</small><div class="bars" id="s_bars"></div></div>
       </div>
     </div>
-    <p class="note">Modelo simplificado: sem compressão, exclusão, tiering, tráfego, requisições ou impostos. Custo unitário hipotético, não cotação AWS. Use lifecycle e classes de armazenamento para reduzir.</p>
+    <p class="note">Modelo simplificado: sem compressão, exclusão, tiering, tráfego, requisições ou impostos. Custo unitário hipotético, não cotação AWS. Prontuário exige 20 anos de guarda (Lei 13.787/2018). Use lifecycle e classes de armazenamento — veja o efeito no slide 15.</p>
   </div>
 </section>
 
@@ -494,31 +504,45 @@ input[type=number]{width:100%;font:inherit;font-size:17px;padding:10px 12px;bord
 <section class="slide" data-title="Monetização e simulador SaaS">
   <div class="inner">
     <div class="eyebrow">15 · Monetização</div>
-    <h2>Receita recorrente,<br>vários motores.</h2>
-    <p class="sub">Assinatura R$ 499–4.999/unidade · R$ 0,50–3,00/exame · setup R$ 2–10 mil · gateway as a service · white label · suporte premium · módulos de IA.</p>
+    <h2 style="font-size:clamp(28px,3.4vw,46px);margin-bottom:20px">Receita fixa, armazenamento que só cresce.</h2>
     <div class="sim">
       <div class="card">
-        <div class="ctrl"><label>Clientes ativos <b id="r_cl_v"></b></label><input type="range" id="r_cl" min="1" max="500" value="30"></div>
-        <div class="ctrl"><label>Mensalidade média <b id="r_tk_v"></b></label><input type="range" id="r_tk" min="199" max="9999" step="50" value="1499"></div>
-        <div class="grid g2" style="gap:12px">
-          <div class="ctrl" style="margin-bottom:0"><label>Custo fixo mensal (R$)</label><input type="number" id="r_fx" value="15000" step="500" min="0"></div>
-          <div class="ctrl" style="margin-bottom:0"><label>Custo por cliente (R$)</label><input type="number" id="r_vc" value="350" step="10" min="0"></div>
+        <div class="grid g2" style="gap:4px 18px">
+          <div class="ctrl"><label>Clientes ativos <b id="r_cl_v"></b></label><input type="range" id="r_cl" min="1" max="500" value="30"></div>
+          <div class="ctrl"><label>Mensalidade média <b id="r_tk_v"></b></label><input type="range" id="r_tk" min="199" max="9999" step="50" value="1499"></div>
+          <div class="ctrl"><label>Exames / cliente / mês <b id="r_ex_v"></b></label><input type="range" id="r_ex" min="50" max="5000" step="50" value="1000"></div>
+          <div class="ctrl"><label>Tamanho médio <b id="r_mb_v"></b></label><input type="range" id="r_mb" min="5" max="1000" step="5" value="200"></div>
+          <div class="ctrl"><label>Horizonte <b id="r_yr_v"></b></label><input type="range" id="r_yr" min="1" max="20" value="5"></div>
+          <div class="ctrl"><label>Cobrança por exame (R$)</label><input type="number" id="r_pe" value="0" step="0.10" min="0"></div>
+          <div class="ctrl"><label>Armazenamento</label><div class="seg" id="r_pol"><button data-v="std" class="on">Só Standard</button><button data-v="tier">Camadas</button></div></div>
+          <div class="ctrl"><label>Compressão sem perda</label><div class="seg" id="r_cmp"><button data-v="1" class="on">Nenhuma</button><button data-v="2">2:1</button></div></div>
+          <div class="ctrl"><label>Cópias</label><div class="seg" id="r_cp"><button data-v="1">1</button><button data-v="2" class="on">2</button><button data-v="3">3</button></div></div>
+          <div class="ctrl"><label>Custo fixo mensal (R$)</label><input type="number" id="r_fx" value="15000" step="500" min="0"></div>
+          <div class="ctrl" style="margin-bottom:0"><label>Outros custos / cliente (R$)</label><input type="number" id="r_vc" value="200" step="10" min="0"></div>
         </div>
-        <div class="ctrl" style="margin:18px 0 0"><label>Taxa de implantação (R$, única) <b id="r_su_v"></b></label><input type="range" id="r_su" min="0" max="10000" step="500" value="3000"></div>
+        <details style="margin-top:14px;font-size:14px"><summary class="mute" style="cursor:pointer">Preços hipotéticos por GB/mês</summary>
+          <div class="grid g3" style="gap:10px;margin-top:10px">
+            <div class="ctrl" style="margin:0"><label>Standard</label><input type="number" id="r_p1" value="0.22" step="0.01" min="0"></div>
+            <div class="ctrl" style="margin:0"><label>Frio (3–12 m)</label><input type="number" id="r_p2" value="0.04" step="0.01" min="0"></div>
+            <div class="ctrl" style="margin:0"><label>Arquivo (12 m+)</label><input type="number" id="r_p3" value="0.02" step="0.01" min="0"></div>
+          </div>
+        </details>
       </div>
       <div>
-        <div class="kpis">
-          <div class="kpi hero"><small>Receita recorrente mensal — MRR</small><strong id="r_o1"></strong></div>
-          <div class="kpi"><small>ARR</small><strong id="r_o2"></strong></div>
-          <div class="kpi"><small>Custos mensais</small><strong id="r_o3"></strong></div>
-          <div class="kpi" id="r_k4"><small>Resultado mensal</small><strong id="r_o4"></strong></div>
-          <div class="kpi" id="r_k5"><small>Margem simulada</small><strong id="r_o5"></strong></div>
+        <div class="kpis k3">
+          <div class="kpi hero"><small id="r_h_l">Resultado mensal no fim do horizonte</small><strong id="r_o4"></strong></div>
+          <div class="kpi"><small>MRR (mensalidade + exames)</small><strong id="r_o1"></strong></div>
+          <div class="kpi"><small>Armazen. da base / mês</small><strong id="r_o3"></strong></div>
+          <div class="kpi"><small>Armazen. por cliente / mês</small><strong id="r_o8"></strong></div>
+          <div class="kpi" id="r_k5"><small>Margem</small><strong id="r_o5"></strong></div>
+          <div class="kpi"><small id="r_o9_l">Custo de guardar 1 exame</small><strong id="r_o9"></strong></div>
           <div class="kpi"><small>Ponto de equilíbrio</small><strong id="r_o6"></strong></div>
-          <div class="kpi"><small>Receita de implantação (total)</small><strong id="r_o7"></strong></div>
         </div>
+        <div class="card" style="margin-top:12px;padding:16px 18px"><small class="mute" style="font-size:13px">Resultado mensal ao fim de cada ano</small><div class="dbars" id="r_bars" style="height:108px"></div></div>
+        <div class="callout" id="r_alert" style="margin-top:12px"></div>
       </div>
     </div>
-    <p class="note">Simulação hipotética. Não inclui impostos, CAC, inadimplência ou investimentos — não representa lucro líquido.</p>
+    <p class="note">Modelos de cobrança: assinatura R$ 499–4.999/unidade · R$ 0,50–3,00/exame · setup · gateway as a service · white label · suporte premium · IA. Simplificação: todos os clientes entram no mês 1. Camadas = 3 meses em Standard, até 12 meses em Frio, depois Arquivo. Sem impostos, CAC, inadimplência, egress ou taxas de recuperação. Preços hipotéticos.</p>
   </div>
 </section>
 
@@ -629,6 +653,27 @@ input[type=number]{width:100%;font:inherit;font-size:17px;padding:10px 12px;bord
   </div>
 </section>
 
+<!-- 21 RISCOS -->
+<section class="slide" data-title="Riscos e ressalvas">
+  <div class="inner">
+    <div class="eyebrow">21 · Riscos e ressalvas</div>
+    <h2 style="font-size:clamp(28px,3.4vw,46px)">A técnica está boa. O risco está no negócio.</h2>
+    <div class="grid g3" style="margin-top:18px">
+      <div class="card"><span class="tag o">Alto</span><h3 style="margin-top:10px">PACS puro é commodity</h3><p>Plataformas como a de referência ganham com telelaudo por exame; o software é o meio. <b>Mitigar:</b> escolher o caminho antes do código.</p></div>
+      <div class="card"><span class="tag o">Alto</span><h3 style="margin-top:10px">Armazenamento cresce, mensalidade não</h3><p>~R$ 5,3 mil/mês por clínica no ano 5 em Standard (1.000 exames × 200 MB × 2 cópias). <b>Mitigar:</b> camadas, compressão, cobrança por exame.</p></div>
+      <div class="card"><span class="tag o">Alto</span><h3 style="margin-top:10px">Regulação é o caminho crítico</h3><p>Um PACS sem uso diagnóstico vende pouco; o viewer diagnóstico tende a ser SaMD. <b>Mitigar:</b> parecer regulatório antes do MVP.</p></div>
+      <div class="card"><span class="tag">Médio</span><h3 style="margin-top:10px">Isolamento no Orthanc</h3><p>Sem multi-tenancy nativo: um erro vaza exames entre clínicas. <b>Mitigar:</b> decidir no mês 1 (instância por cliente × labels + autorização) e testar.</p></div>
+      <div class="card"><span class="tag">Médio</span><h3 style="margin-top:10px">Retenção de 20 anos</h3><p>Prontuário: Lei 13.787/2018 e CFM. A conta de 5 anos subestima o passivo. <b>Mitigar:</b> preço por exame que cubra a vida útil.</p></div>
+      <div class="card"><span class="tag">Médio</span><h3 style="margin-top:10px">Prazo e custo otimistas</h3><p>Equipe de 4–5 pessoas por 6–9 meses passa de R$ 500 mil; venda em saúde leva 3–9 meses. Plugins AGPL, links lentos, migração de PACS legado.</p></div>
+    </div>
+    <div class="grid g3" style="margin-top:14px">
+      <div class="card" style="background:#f5f5f7;border:0"><span class="tag n">Caminho A</span><h3 style="margin-top:8px">Só software</h3><p>Ticket baixo, concorrência alta. Barreira técnica + ANVISA.</p></div>
+      <div class="card" style="background:#f0f6ff;border:0"><span class="tag">Caminho B · destino</span><h3 style="margin-top:8px">Plataforma de telelaudo</h3><p>Receita por exame. Exige RT médico, CRM da empresa, CFM 2.107/2014 e 2.314/2022.</p></div>
+      <div class="card" style="background:#e6f6ea;border:0"><span class="tag g">Caminho C · validação</span><h3 style="margin-top:8px">Nicho (ex.: veterinária)</h3><p>Fora do SaMD da ANVISA, menos concorrência, caixa mais rápido.</p></div>
+    </div>
+  </div>
+</section>
+
 <!-- FINAL -->
 <section class="slide dark" data-title="Próximo passo">
   <div class="inner" style="text-align:center;align-items:center">
@@ -709,17 +754,41 @@ function storage(){
 ['s_cl','s_ex','s_mb','s_yr','s_pr'].forEach(id=>$(id).addEventListener('input',storage));storage();
 
 /* revenue sim */
+const segVal={r_pol:'std',r_cmp:'1',r_cp:'2'};
+Object.keys(segVal).forEach(id=>$(id).querySelectorAll('button').forEach(bt=>bt.onclick=()=>{$(id).querySelectorAll('button').forEach(x=>x.classList.remove('on'));bt.classList.add('on');segVal[id]=bt.dataset.v;revenue()}));
+const kfmt=v=>{const a=Math.abs(v),sg=v<0?'−':'';return sg+'R$ '+(a>=1e6?(a/1e6).toLocaleString('pt-BR',{maximumFractionDigits:1})+' mi':a>=1e3?(a/1e3).toLocaleString('pt-BR',{maximumFractionDigits:0})+' mil':a.toFixed(0))};
 function revenue(){
-  const cl=+$('r_cl').value,tk=+$('r_tk').value,fx=parseFloat($('r_fx').value)||0,vc=parseFloat($('r_vc').value)||0,su=+$('r_su').value;
-  $('r_cl_v').textContent=num(cl);$('r_tk_v').textContent=brl(tk);$('r_su_v').textContent=brl(su);
-  const mrr=cl*tk,costs=fx+cl*vc,res=mrr-costs,m=mrr?res/mrr*100:0;
-  $('r_o1').textContent=brl(mrr);$('r_o2').textContent=brl(mrr*12);$('r_o3').textContent=brl(costs);$('r_o4').textContent=brl(res);
-  $('r_o5').textContent=m.toLocaleString('pt-BR',{maximumFractionDigits:1})+'%';
-  $('r_o6').textContent=tk>vc?Math.ceil(fx/(tk-vc))+' clientes':'inviável';
-  $('r_o7').textContent=brl(su*cl);
-  $('r_k4').className='kpi '+(res>=0?'pos':'neg');$('r_k5').className='kpi '+(res>=0?'pos':'neg');
+  const v=id=>parseFloat($(id).value)||0;
+  const cl=v('r_cl'),tk=v('r_tk'),ex=v('r_ex'),mb=v('r_mb'),yr=v('r_yr'),pe=v('r_pe'),fx=v('r_fx'),vc=v('r_vc'),p1=v('r_p1'),p2=v('r_p2'),p3=v('r_p3');
+  const tier=segVal.r_pol==='tier',comp=+segVal.r_cmp,cp=+segVal.r_cp;
+  $('r_cl_v').textContent=num(cl);$('r_tk_v').textContent=brl(tk);$('r_ex_v').textContent=num(ex);$('r_mb_v').textContent=num(mb)+' MB';$('r_yr_v').textContent=yr+(yr>1?' anos':' ano');
+  const M=yr*12,S=[0];
+  for(let a=0;a<M;a++)S.push(S[a]+(!tier||a<3?p1:a<12?p2:p3));
+  const gbMonth=ex*mb/1000/comp*cp;            /* GB gravados por cliente/mês, com cópias */
+  const revC=tk+ex*pe,mrr=cl*revC;
+  const stoC=m=>gbMonth*S[m];                  /* custo de armazenamento por cliente no mês m */
+  const res=m=>mrr-fx-cl*(vc+stoC(m));
+  const rEnd=res(M),margin=mrr?rEnd/mrr*100:0;
+  $('r_o1').textContent=brl(mrr);$('r_o3').textContent=brl(cl*stoC(M));$('r_o8').textContent=brl(stoC(M));
+  $('r_o4').textContent=brl(rEnd);$('r_o5').textContent=margin.toLocaleString('pt-BR',{maximumFractionDigits:1})+'%';
+  $('r_h_l').textContent='Resultado mensal no fim do ano '+yr;
+  $('r_o9_l').textContent='Custo de guardar 1 exame por '+yr+(yr>1?' anos':' ano');
+  $('r_o9').textContent=brl(mb/1000/comp*cp*S[M]);
+  const mC=revC-vc-stoC(M);$('r_o6').textContent=mC>0?num(Math.ceil(fx/mC))+' clientes':'inviável';
+  const hk=document.querySelector('#r_o4').parentElement;hk.className='kpi hero '+(rEnd>=0?'pos':'neg');
+  $('r_k5').className='kpi '+(rEnd>=0?'pos':'neg');
+  let neg=0;for(let m=1;m<=M;m++){if(res(m)<0){neg=m;break}}
+  const al=$('r_alert');
+  if(!neg){al.className='callout';al.innerHTML='<b>Margem positiva em todo o horizonte.</b> Cada cliente custa '+brl(stoC(M))+'/mês de armazenamento ao fim do ano '+yr+'.'}
+  else if(neg===1){al.className='callout warn';al.innerHTML='<b>Negativo desde o primeiro mês.</b> Aumente clientes, mensalidade ou cobrança por exame.'}
+  else{al.className='callout warn';const need=Math.max(0,(fx+cl*(vc+stoC(M))-cl*tk)/(cl*ex));al.innerHTML='<b>A margem vira negativa no mês '+neg+'</b> (ano '+Math.ceil(neg/12)+'). Para fechar o ano '+yr+' no zero, cobre ~'+brl(need)+' por exame — ou use camadas e compressão.'}
+  const bars=$('r_bars');const show=Math.min(yr,10),step=yr/show,vals=[];
+  for(let k=1;k<=show;k++){const y=Math.round(k*step);vals.push([y,res(y*12)])}
+  const pM=Math.max(0,...vals.map(x=>x[1])),nM=Math.max(0,...vals.map(x=>-x[1])),tot=Math.max(1,pM+nM);
+  const fp=Math.max(pM/tot,.12),fn=Math.max(nM/tot,.12);
+  bars.innerHTML=vals.map(([y,r])=>{const h=(Math.abs(r)/(r>=0?Math.max(pM,1):Math.max(nM,1))*72).toFixed(1);return '<div class="dcol" title="Ano '+y+': '+brl(r)+'"><div class="dpos" style="flex:'+fp+'">'+(r>=0?'<em>'+kfmt(r)+'</em><i style="height:'+h+'%"></i>':'')+'</div><div class="dneg" style="flex:'+fn+'">'+(r<0?'<i style="height:'+h+'%"></i><em>'+kfmt(r)+'</em>':'')+'</div><span>Ano '+y+'</span></div>'}).join('');
 }
-['r_cl','r_tk','r_fx','r_vc','r_su'].forEach(id=>$(id).addEventListener('input',revenue));revenue();
+['r_cl','r_tk','r_ex','r_mb','r_yr','r_pe','r_fx','r_vc','r_p1','r_p2','r_p3'].forEach(id=>$(id).addEventListener('input',revenue));revenue();
 
 /* checklist */
 const items=['Servidor PACS com Orthanc','Visualizador OHIF (lab)','Simulador de equipamento DICOM','Cadastro de clínicas','Cadastro de pacientes','Usuários e permissões','Recepção automática de exames','Exames armazenados no S3','Portal de consulta de exames','Compartilhamento seguro','Gateway DICOM local','Isolamento entre clientes','Dashboard administrativo','Backup e auditoria','Infra com Terraform','Pipeline CI/CD','Monitoramento com Zabbix','Avaliação jurídica e regulatória'];
