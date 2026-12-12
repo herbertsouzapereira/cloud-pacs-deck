@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cloud PACS SaaS — Como construir uma plataforma de diagnóstico por imagem</title>
+<meta name="claude:search" content="Apresentação em slides, estilo Apple, sobre como construir do zero um SaaS de diagnóstico por imagem em nuvem (Cloud PACS). Cobre DICOM, Orthanc, OHIF, stack AWS, regulação ANVISA e LGPD, custos e roadmap. Inclui simuladores interativos de armazenamento e de receita SaaS e um checklist de MVP.">
+<meta name="description" content="Plano em 22 slides para construir do zero um SaaS de medicina diagnóstica em nuvem: arquitetura, stack, regulação, custos e roadmap.">
+<style>
+:root{
+  --bg:#fbfbfd; --fg:#1d1d1f; --mute:#6e6e73; --line:#d2d2d7; --card:#fff;
+  --blue:#0071e3; --green:#28a745; --orange:#f56300; --purple:#8e44ef;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",Inter,Arial,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--fg);font-family:var(--font);-webkit-font-smoothing:antialiased;overflow:hidden}
+a{color:var(--blue);text-decoration:none}
+.deck{position:relative;height:100%;width:100%}
+.slide{position:absolute;inset:0;overflow-y:auto;padding:6vh 7vw 11vh;opacity:0;visibility:hidden;transform:translateY(24px) scale(.99);transition:opacity .55s ease,transform .55s cubic-bezier(.2,.8,.2,1),visibility .55s}
+.slide.active{opacity:1;visibility:visible;transform:none}
+.slide.dark{background:#000;color:#f5f5f7}
+.slide.dark .mute,.slide.dark .sub{color:#a1a1a6}
+.slide.dark .card{background:#1c1c1e;border-color:#2c2c2e}
+.inner{max-width:1180px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;justify-content:center}
+.eyebrow{font-size:15px;font-weight:600;letter-spacing:.02em;color:var(--blue);margin-bottom:14px}
+.dark .eyebrow{color:#2997ff}
+h1{font-size:clamp(40px,6.4vw,92px);line-height:1.02;letter-spacing:-.035em;font-weight:700}
+h2{font-size:clamp(32px,4.4vw,60px);line-height:1.06;letter-spacing:-.03em;font-weight:700;margin-bottom:14px}
+h3{font-size:19px;font-weight:600;letter-spacing:-.01em;margin-bottom:6px}
+.sub{font-size:clamp(17px,1.6vw,23px);color:var(--mute);line-height:1.4;max-width:820px;margin-bottom:26px;font-weight:400}
+.mute{color:var(--mute)}
+.grad{background:linear-gradient(90deg,#2997ff,#a259ff 55%,#ff6fa8);-webkit-background-clip:text;background-clip:text;color:transparent}
+.grid{display:grid;gap:16px}
+.grid>*,.sim>*,.kpis>*{min-width:0}
+.slide{overflow-x:hidden}
+.g2{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}.g5{grid-template-columns:repeat(5,1fr)}
+.card{background:var(--card);border:1px solid #e8e8ed;border-radius:20px;padding:22px 22px}
+.card p{font-size:15px;color:var(--mute);line-height:1.45}
+.dark .card p{color:#a1a1a6}
+.big{font-size:clamp(34px,3.6vw,52px);font-weight:700;letter-spacing:-.03em;line-height:1}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:4px 10px;border-radius:99px;background:#e8f1fd;color:var(--blue)}
+.tag.g{background:#e6f6ea;color:#1a7f37}.tag.o{background:#fff1e6;color:#c24e00}.tag.p{background:#f3eafe;color:#7a2fd6}.tag.n{background:#f0f0f3;color:#6e6e73}
+.dark .tag{background:#0a2540;color:#64b5ff}
+ul.clean{list-style:none}
+ul.clean li{padding:11px 0;border-bottom:1px solid #e8e8ed;font-size:16px;display:flex;justify-content:space-between;gap:12px;align-items:center}
+.dark ul.clean li{border-color:#2c2c2e}
+ul.clean li:last-child{border-bottom:0}
+.flow{display:flex;align-items:stretch;gap:10px;flex-wrap:wrap}
+.flow .step{flex:1;min-width:150px;background:var(--card);border:1px solid #e8e8ed;border-radius:18px;padding:18px;text-align:center}
+.dark .flow .step{background:#1c1c1e;border-color:#2c2c2e}
+.flow .arrow{align-self:center;color:var(--mute);font-size:22px}
+.step b{display:block;font-size:17px;margin-bottom:4px}
+.step span{font-size:13px;color:var(--mute)}
+.note{margin-top:26px;font-size:14px;color:var(--mute);max-width:900px;line-height:1.5}
+.callout{margin-top:24px;padding:18px 22px;border-radius:16px;background:#f0f6ff;color:#0b3d7a;font-size:16px;line-height:1.45}
+.callout.warn{background:#fff6ec;color:#7a3b00}
+.dark .callout{background:#0a2540;color:#cfe6ff}
+/* tables */
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);text-align:left;font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:10px 10px;border-bottom:1px solid #ececf0;vertical-align:top}
+tr:last-child td{border-bottom:0}
+td.r,th.r{text-align:right;white-space:nowrap}
+/* simulators */
+.sim{display:grid;grid-template-columns:1fr 1.1fr;gap:22px;align-items:start}
+.ctrl{margin-bottom:18px}
+.ctrl label{display:flex;justify-content:space-between;font-size:14px;color:var(--mute);margin-bottom:8px}
+.ctrl label b{color:var(--fg);font-size:17px}
+.dark .ctrl label b{color:#f5f5f7}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:9px;background:#e3e3e8;outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25),0 0 0 .5px rgba(0,0,0,.08);cursor:pointer}
+input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#fff;border:0;box-shadow:0 1px 4px rgba(0,0,0,.25);cursor:pointer}
+input[type=number]{width:100%;font:inherit;font-size:17px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--fg)}
+.seg{display:flex;background:#ececf0;border-radius:11px;padding:3px}
+.seg button{flex:1;border:0;background:transparent;font:inherit;font-size:14px;padding:8px;border-radius:9px;cursor:pointer;color:var(--fg)}
+.seg button.on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12);font-weight:600}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.kpi{background:var(--card);border:1px solid #e8e8ed;border-radius:18px;padding:16px 18px}
+.kpi small{font-size:13px;color:var(--mute);display:block;margin-bottom:6px}
+.kpi strong{font-size:clamp(22px,2.3vw,32px);letter-spacing:-.02em;font-weight:700}
+.kpi.hero{grid-column:1/-1;background:#1d1d1f;color:#fff;border:0}
+.kpi.hero small{color:#a1a1a6}
+.kpi.pos strong{color:var(--green)}.kpi.neg strong{color:#d70015}
+.bars{display:flex;gap:10px;align-items:flex-end;height:120px;margin-top:16px;padding:0 4px}
+.bar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:12px;color:var(--mute)}
+.bar i{display:block;width:100%;background:var(--blue);border-radius:8px 8px 3px 3px;transition:height .4s cubic-bezier(.2,.8,.2,1);min-height:3px}
+.bar em{font-style:normal;font-weight:600;color:var(--fg);margin-bottom:5px;font-size:12px}
+/* checklist */
+.check{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.check label{display:flex;gap:10px;align-items:center;font-size:15px;padding:11px 13px;border:1px solid #e8e8ed;border-radius:13px;background:#fff;cursor:pointer;user-select:none;transition:background .2s}
+.check input{appearance:none;width:20px;height:20px;border-radius:50%;border:1.5px solid #b8b8bf;flex:none;display:grid;place-content:center;cursor:pointer}
+.check input:checked{background:var(--green);border-color:var(--green)}
+.check input:checked::after{content:"";width:6px;height:10px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.check label:has(input:checked){background:#f2fbf4;color:#1d1d1f}
+.progress-ring{display:flex;align-items:center;gap:16px;margin-bottom:20px}
+.pbar{flex:1;height:8px;background:#e3e3e8;border-radius:9px;overflow:hidden}
+.pbar i{display:block;height:100%;background:var(--green);width:0;transition:width .4s}
+/* roadmap */
+.road{position:relative;display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+.road .card{padding:18px}
+.road .when{font-size:13px;font-weight:600;color:var(--blue);margin-bottom:8px}
+/* levels */
+.levels{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;align-items:end}
+.lvl{border-radius:20px;padding:20px;color:#fff;display:flex;flex-direction:column;justify-content:flex-end}
+.lvl b{font-size:40px;font-weight:700;letter-spacing:-.04em;opacity:.9}
+.lvl h3{margin:6px 0 4px}
+.lvl p{font-size:13px;opacity:.85;line-height:1.4}
+/* nav */
+.nav{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;background:rgba(250,250,252,.78);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border:1px solid rgba(0,0,0,.06);border-radius:99px;padding:6px;z-index:10;box-shadow:0 8px 30px rgba(0,0,0,.08)}
+.nav button{border:0;background:transparent;width:38px;height:38px;border-radius:50%;cursor:pointer;font-size:18px;color:#1d1d1f;display:grid;place-items:center}
+.nav button:hover{background:rgba(0,0,0,.06)}
+.nav .count{font-size:13px;font-variant-numeric:tabular-nums;color:#6e6e73;min-width:62px;text-align:center}
+.topbar{position:fixed;top:0;left:0;height:3px;background:var(--blue);z-index:11;transition:width .45s cubic-bezier(.2,.8,.2,1)}
+.menu{position:fixed;inset:0;background:rgba(251,251,253,.92);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);z-index:20;display:none;overflow:auto;padding:8vh 7vw}
+.menu.open{display:block}
+.menu ol{max-width:1000px;margin:24px auto 0;columns:2;column-gap:40px;list-style:none;counter-reset:m}
+.menu li{break-inside:avoid;padding:10px 0;border-bottom:1px solid #e8e8ed;font-size:17px;cursor:pointer;display:flex;gap:14px}
+.menu li:hover{color:var(--blue)}
+.menu li span{color:var(--mute);font-variant-numeric:tabular-nums;width:28px}
+.menu h2{max-width:1000px;margin:0 auto}
+.hint{position:fixed;top:18px;right:22px;font-size:12px;color:#86868b;z-index:9}
+.dark-mode .hint{color:#6e6e73}
+@media (max-width:900px){
+  .g3,.g4,.g5,.road,.levels,.check{grid-template-columns:1fr 1fr}
+  .sim,.g2{grid-template-columns:1fr}
+  .slide{padding:8vh 6vw 14vh}
+  .inner{justify-content:flex-start}
+  .menu ol{columns:1}
+  .hint{display:none}
+}
+@media (max-width:560px){
+  .g3,.g4,.g5,.road,.levels,.check{grid-template-columns:1fr}
+  table{font-size:13px}
+}
+@media print{
+  html,body{overflow:visible;height:auto}
+  .slide{position:relative;opacity:1;visibility:visible;transform:none;page-break-after:always;height:100vh}
+  .nav,.topbar,.hint{display:none}
+}
+</style>
+</head>
+<body>
+<div class="topbar" id="topbar"></div>
+<div class="hint">← → navegar · M índice</div>
+
+<main class="deck" id="deck">
+
+<!-- CAPA -->
+<section class="slide dark" data-title="Capa">
+  <div class="inner" style="text-align:center;align-items:center">
+    <div class="eyebrow">Plano de produto · Healthtech Brasil</div>
+    <h1>Cloud PACS.<br><span class="grad">Do zero ao SaaS.</span></h1>
+    <p class="sub" style="margin:28px auto 0;max-width:760px">Como construir uma plataforma de medicina diagnóstica em nuvem — receber, armazenar, processar e entregar exames de imagem com laudos e integração hospitalar.</p>
+    <div class="grid g4" style="margin-top:56px;width:100%;max-width:880px">
+      <div class="card"><div class="big">20</div><p>tópicos</p></div>
+      <div class="card"><div class="big">0</div><p>equipamentos médicos próprios</p></div>
+      <div class="card"><div class="big">100%</div><p>open source + cloud</p></div>
+      <div class="card"><div class="big">12m</div><p>até a comercialização</p></div>
+    </div>
+    <p class="note" style="margin-top:40px">Use ← → ou deslize · Pressione <b>M</b> para o índice</p>
+  </div>
+</section>
+
+<!-- 1 -->
+<section class="slide" data-title="Visão geral da plataforma">
+  <div class="inner">
+    <div class="eyebrow">01 · Visão geral</div>
+    <h2>O ciclo de vida digital<br>do exame, em uma plataforma.</h2>
+    <p class="sub">Do equipamento ao paciente. Sem datacenter, sem fabricar hardware médico.</p>
+    <div class="flow">
+      <div class="step"><b>Clientes</b><span>Hospitais · Clínicas · Centros de diagnóstico</span></div>
+      <div class="arrow">→</div>
+      <div class="step"><b>Modalidades</b><span>RX · TC · RM · US</span></div>
+      <div class="arrow">→</div>
+      <div class="step"><b>Gateway DICOM</b><span>Recepção e envio seguro</span></div>
+      <div class="arrow">→</div>
+      <div class="step" style="background:#1d1d1f;color:#fff;border:0"><b>Sua plataforma SaaS</b><span style="color:#a1a1a6">Cloud</span></div>
+      <div class="arrow">→</div>
+      <div class="step"><b>Usuários</b><span>Médicos · Admins · Pacientes</span></div>
+    </div>
+    <div class="grid g5" style="margin-top:16px">
+      <div class="card"><h3>PACS</h3><p>Arquivo e distribuição</p></div>
+      <div class="card"><h3>RIS</h3><p>Fluxo de exames</p></div>
+      <div class="card"><h3>Viewer</h3><p>Visualização DICOM</p></div>
+      <div class="card"><h3>Laudos</h3><p>Emissão e assinatura</p></div>
+      <div class="card"><h3>IA</h3><p>Apoio ao fluxo</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 2 -->
+<section class="slide" data-title="Padrões médicos">
+  <div class="inner">
+    <div class="eyebrow">02 · Conhecimento de domínio</div>
+    <h2>A língua da saúde digital.</h2>
+    <p class="sub">Comece por <b style="color:var(--fg)">DICOM</b> e <b style="color:var(--fg)">PACS</b>. O resto vem depois.</p>
+    <div class="grid g5">
+      <div class="card" style="border:2px solid var(--blue)"><span class="tag">Prioridade</span><h3 style="margin-top:10px">DICOM</h3><p>Padrão de imagem e comunicação médica</p></div>
+      <div class="card" style="border:2px solid var(--blue)"><span class="tag">Prioridade</span><h3 style="margin-top:10px">PACS</h3><p>Armazenamento e distribuição de exames</p></div>
+      <div class="card"><h3>RIS</h3><p>Fluxo de trabalho radiológico</p></div>
+      <div class="card"><h3>DICOMweb</h3><p>DICOM sobre HTTP para apps web</p></div>
+      <div class="card"><h3>MWL</h3><p>Worklist para os equipamentos</p></div>
+      <div class="card"><h3>HL7</h3><p>Mensagens entre sistemas de saúde</p></div>
+      <div class="card"><h3>FHIR</h3><p>Interoperabilidade clínica via APIs</p></div>
+      <div class="card"><h3>HIS</h3><p>Sistema de informação hospitalar</p></div>
+      <div class="card"><h3>VNA</h3><p>Arquivo neutro de fabricante</p></div>
+      <div class="card"><h3>IHE</h3><p>Perfis de integração</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 3 -->
+<section class="slide" data-title="Open source">
+  <div class="inner">
+    <div class="eyebrow">03 · Não reinvente</div>
+    <h2>Anos de desenvolvimento,<br>já prontos.</h2>
+    <p class="sub">Recomendação inicial: <b style="color:var(--fg)">Orthanc + OHIF Viewer</b>. Você constrói a camada comercial por cima.</p>
+    <div class="grid g5">
+      <div class="card" style="border:2px solid var(--blue)"><span class="tag">Core</span><h3 style="margin-top:10px">Orthanc</h3><p>Servidor PACS com API REST e plugins.</p><p style="margin-top:8px"><a href="https://www.orthanc-server.com/" target="_blank" rel="noopener">orthanc-server.com ↗</a></p></div>
+      <div class="card" style="border:2px solid var(--blue)"><span class="tag">Core</span><h3 style="margin-top:10px">OHIF Viewer</h3><p>Visualizador web: medição, MPR, zoom.</p><p style="margin-top:8px"><a href="https://ohif.org/" target="_blank" rel="noopener">ohif.org ↗</a></p></div>
+      <div class="card"><span class="tag n">Alternativa</span><h3 style="margin-top:10px">dcm4chee</h3><p>PACS para cenários hospitalares complexos.</p><p style="margin-top:8px"><a href="https://github.com/dcm4che/dcm4chee-arc-light" target="_blank" rel="noopener">GitHub ↗</a></p></div>
+      <div class="card"><span class="tag n">Clínico</span><h3 style="margin-top:10px">OpenEMR</h3><p>Prontuário e cadastro de pacientes.</p><p style="margin-top:8px"><a href="https://www.open-emr.org/" target="_blank" rel="noopener">open-emr.org ↗</a></p></div>
+      <div class="card"><span class="tag p">IA</span><h3 style="margin-top:10px">MONAI</h3><p>Deep learning para imagens médicas.</p><p style="margin-top:8px"><a href="https://monai.io/" target="_blank" rel="noopener">monai.io ↗</a></p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 -->
+<section class="slide" data-title="Stack tecnológica">
+  <div class="inner">
+    <div class="eyebrow">04 · Stack</div>
+    <h2>Uma stack que você já domina.</h2>
+    <p class="sub">A curva de aprendizado está na interoperabilidade médica e na regulação — não na infraestrutura.</p>
+    <div class="grid g4">
+      <div class="card"><h3>Aplicação</h3><ul class="clean"><li>Front-end<span class="mute">React / Next.js</span></li><li>Back-end<span class="mute">FastAPI</span></li><li>Auth<span class="mute">Keycloak</span></li><li>Async<span class="mute">Celery</span></li></ul></div>
+      <div class="card"><h3>Imagem médica</h3><ul class="clean"><li>PACS<span class="mute">Orthanc</span></li><li>Viewer<span class="mute">OHIF</span></li><li>DICOM<span class="mute">Pydicom</span></li><li>FHIR<span class="mute">HAPI FHIR</span></li></ul></div>
+      <div class="card"><h3>Dados & Infra</h3><ul class="clean"><li>DB<span class="mute">PostgreSQL</span></li><li>Cache<span class="mute">Redis</span></li><li>Storage<span class="mute">S3</span></li><li>IaC<span class="mute">Terraform</span></li></ul></div>
+      <div class="card"><h3>Operação</h3><ul class="clean"><li>Containers<span class="mute">ECS / K8s</span></li><li>CI/CD<span class="mute">GH Actions</span></li><li>Observab.<span class="mute">Grafana</span></li><li>Monitor.<span class="mute">Zabbix</span></li></ul></div>
+    </div>
+    <p class="note">Também: SimpleITK, SQS, NGINX, MONAI/PyTorch, ReportLab (PDF), assinatura ICP-Brasil, Asaas/Stripe, Amazon SES. Nada disso precisa estar na v1.</p>
+  </div>
+</section>
+
+<!-- 5 -->
+<section class="slide" data-title="Infraestrutura Cloud">
+  <div class="inner">
+    <div class="eyebrow">05 · Infraestrutura</div>
+    <h2>AWS São Paulo.<br>Uma nuvem, bem feita.</h2>
+    <p class="sub">Sem multicloud no início. Camadas isoladas, tudo privado por padrão.</p>
+    <div class="grid" style="gap:10px">
+      <div class="card" style="text-align:center"><b>Route 53 · CloudFront · AWS WAF</b> <span class="mute">— borda</span></div>
+      <div class="card" style="text-align:center"><b>Application Load Balancer</b> <span class="mute">— subnets públicas</span></div>
+      <div class="card" style="text-align:center"><b>Frontend · API · Orthanc · OHIF · Workers · Auth</b> <span class="mute">— subnets privadas</span></div>
+      <div class="card" style="text-align:center"><b>RDS PostgreSQL · ElastiCache</b> <span class="mute">— subnets de dados</span></div>
+      <div class="grid g3" style="gap:10px">
+        <div class="card"><span class="tag g">Essencial</span><p style="margin-top:8px">ECS · S3 · RDS · VPC · IAM · KMS · ACM · CloudWatch · Secrets Manager · Backup</p></div>
+        <div class="card"><span class="tag">Produção</span><p style="margin-top:8px">ALB · WAF · CloudTrail · SQS · GuardDuty</p></div>
+        <div class="card"><span class="tag n">Expansão</span><p style="margin-top:8px">EKS · EC2 com GPU para IA</p></div>
+      </div>
+    </div>
+    <div class="callout warn"><b>Regra de ouro:</b> nunca exponha o Orthanc à internet. Tráfego DICOM vai por VPN ou gateway seguro, separado do HTTP da aplicação.</div>
+  </div>
+</section>
+
+<!-- 6 -->
+<section class="slide" data-title="Equipamentos físicos">
+  <div class="inner">
+    <div class="eyebrow">06 · Hardware</div>
+    <h2>Pouco hardware.<br>Todo na ponta certa.</h2>
+    <div class="grid g2" style="margin-top:20px">
+      <div class="card">
+        <h3>Na sua empresa</h3>
+        <ul class="clean">
+          <li>Notebook / workstation (1–3)<span class="tag g">Essencial</span></li>
+          <li>Internet de alta velocidade<span class="tag g">Essencial</span></li>
+          <li>Nobreak<span class="tag">Recomendado</span></li>
+          <li>Link redundante<span class="tag">Produção</span></li>
+          <li>Servidor / NAS de laboratório<span class="tag n">Opcional</span></li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Gateway DICOM no cliente</h3>
+        <ul class="clean">
+          <li>CPU<span class="mute">Core i5 ou equivalente</span></li>
+          <li>RAM / Disco<span class="mute">16 GB · SSD 1 TB</span></li>
+          <li>Software<span class="mute">Ubuntu LTS · Docker · Orthanc</span></li>
+          <li>Conexão<span class="mute">VPN ou HTTPS + auth forte</span></li>
+          <li>Custo<b>R$ 2–5 mil / unidade</b></li>
+        </ul>
+      </div>
+    </div>
+    <p class="note">Também no cliente: workstation radiológica com monitores calibrados, storage de contingência e firewall/VPN. Muitos clientes já têm VMs reaproveitáveis.</p>
+  </div>
+</section>
+
+<!-- 7 -->
+<section class="slide dark" data-title="Modalidades suportadas">
+  <div class="inner">
+    <div class="eyebrow">07 · Interoperabilidade</div>
+    <h2>Você não compra o tomógrafo.<br>Você conversa com ele.</h2>
+    <p class="sub">Os equipamentos são do cliente. Sua missão é falar DICOM com cada um deles.</p>
+    <div class="grid g3">
+      <div class="card"><div class="big">CT</div><p>Tomografia</p></div>
+      <div class="card"><div class="big">MR</div><p>Ressonância</p></div>
+      <div class="card"><div class="big">DX·CR</div><p>Raio-X</p></div>
+      <div class="card"><div class="big">US</div><p>Ultrassonografia</p></div>
+      <div class="card"><div class="big">MG</div><p>Mamografia</p></div>
+      <div class="card"><div class="big">NM·PT</div><p>Medicina nuclear / PET</p></div>
+    </div>
+    <div class="callout">Leia a <b>DICOM Conformance Statement</b> de cada fabricante. Alguns exigem licença adicional de conectividade.</div>
+  </div>
+</section>
+
+<!-- 8 -->
+<section class="slide" data-title="Módulos do produto">
+  <div class="inner">
+    <div class="eyebrow">08 · Escopo</div>
+    <h2>25 módulos. Cinco blocos.</h2>
+    <div class="grid g5" style="margin-top:20px">
+      <div class="card"><span class="tag">Plataforma</span><ul class="clean" style="margin-top:8px"><li>Multi-tenancy</li><li>Autenticação + MFA</li><li>Usuários</li><li>Administração SaaS</li><li>Billing</li></ul></div>
+      <div class="card"><span class="tag g">Imagem</span><ul class="clean" style="margin-top:8px"><li>PACS</li><li>DICOM Viewer</li><li>Worklist</li><li>Equipamentos</li><li>Backup</li></ul></div>
+      <div class="card"><span class="tag o">Clínico</span><ul class="clean" style="margin-top:8px"><li>RIS</li><li>Pacientes</li><li>Unidades</li><li>Laudos</li><li>Assinatura digital</li></ul></div>
+      <div class="card"><span class="tag p">Experiência</span><ul class="clean" style="margin-top:8px"><li>Portal do paciente</li><li>Portal do médico</li><li>Compartilhamento</li><li>Notificações</li><li>Dashboard</li></ul></div>
+      <div class="card"><span class="tag n">Operação</span><ul class="clean" style="margin-top:8px"><li>Auditoria</li><li>Integrações HL7/FHIR</li><li>IA</li><li>Suporte</li><li>Monitoramento</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<!-- 9 -->
+<section class="slide" data-title="Licenças de software">
+  <div class="inner">
+    <div class="eyebrow">09 · Licenças</div>
+    <h2>Grátis não é<br>sem obrigações.</h2>
+    <div class="grid g2" style="margin-top:20px;align-items:start">
+      <div class="card">
+        <table>
+          <tr><th>Software</th><th>Licença</th></tr>
+          <tr><td>OHIF · FastAPI · React · Pydicom</td><td><span class="tag g">MIT</span></td></tr>
+          <tr><td>Keycloak · MONAI · Kubernetes</td><td><span class="tag g">Apache 2.0</span></td></tr>
+          <tr><td>PostgreSQL · Python</td><td><span class="tag g">Permissiva</span></td></tr>
+          <tr><td>OpenTofu</td><td><span class="tag g">MPL 2.0</span></td></tr>
+          <tr><td>Terraform (recente)</td><td><span class="tag o">BSL 1.1</span></td></tr>
+          <tr><td>Orthanc Core</td><td><span class="tag o">GPL v3</span></td></tr>
+          <tr><td>Grafana OSS · Zabbix 7+</td><td><span class="tag o">AGPL v3</span></td></tr>
+        </table>
+      </div>
+      <div>
+        <div class="callout warn" style="margin-top:0"><b>Atenção:</b> OHIF é MIT, mas o plugin OHIF para Orthanc é GPL. Plugins Orthanc variam.</div>
+        <div class="callout"><b>Revise antes de vender</b> se for: modificar componentes AGPL, distribuir gateways aos clientes ou embutir plugins GPL no produto proprietário.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 10 -->
+<section class="slide" data-title="Regulação no Brasil">
+  <div class="inner">
+    <div class="eyebrow">10 · Regulação</div>
+    <h2>A parte que define<br>o que você pode vender.</h2>
+    <div class="grid g3" style="margin-top:20px;align-items:start">
+      <div class="card">
+        <span class="tag">Empresa</span><h3 style="margin-top:10px">Constituição</h3>
+        <p>CNPJ, CNAE validado, NFS-e, marca no INPI, contrato SaaS, termos de uso, privacidade, DPA, seguro cyber.</p>
+      </div>
+      <div class="card">
+        <span class="tag o">ANVISA · RDC 657/2022</span><h3 style="margin-top:10px">SaMD</h3>
+        <ul class="clean"><li>Armazenar / transmitir<span class="tag g">Geralmente não</span></li><li>Editor de laudos<span class="tag g">Geralmente não</span></li><li>Viewer diagnóstico<span class="tag o">Pode exigir</span></li><li>Medições / IA<span class="tag o">Pode exigir</span></li></ul>
+      </div>
+      <div class="card">
+        <span class="tag p">LGPD</span><h3 style="margin-top:10px">Dado sensível</h3>
+        <p>TLS + KMS, RBAC, MFA, isolamento de tenants, auditoria, backup testado, plano de incidentes, RIPD, encarregado, controlador × operador.</p>
+      </div>
+    </div>
+    <div class="grid g2" style="margin-top:16px">
+      <div class="card"><h3>Normas relevantes</h3><p>ISO 27001 · 27701 · 13485 · 14971 · 22301 · IEC 62304 · 62366-1 · 81001-5-1 · DICOM PS3 · SBIS/CFM</p></div>
+      <div class="card"><h3>Se for SaMD</h3><p>Notificação/registro, AFE, responsável técnico, dossiê, SGQ, gestão de riscos, validação e pós-mercado.</p></div>
+    </div>
+    <p class="note">Telerradiologia (prestar laudos) traz exigências adicionais de CFM/CRM. Este é um panorama, não aconselhamento jurídico.</p>
+  </div>
+</section>
+
+<!-- 11 -->
+<section class="slide dark" data-title="Segurança da informação">
+  <div class="inner">
+    <div class="eyebrow">11 · Segurança</div>
+    <h2>Uma falha afeta privacidade<br>e atendimento.</h2>
+    <div class="grid g4" style="margin-top:20px">
+      <div class="card"><h3>Rede</h3><p>VPC privada, VPN, segmentação</p></div>
+      <div class="card"><h3>Aplicação</h3><p>OWASP, WAF, rate limiting</p></div>
+      <div class="card"><h3>Identidade</h3><p>MFA, RBAC, sessões seguras</p></div>
+      <div class="card"><h3>Dados</h3><p>Criptografia, isolamento por cliente</p></div>
+      <div class="card"><h3>Storage & Backup</h3><p>Buckets privados, cópias imutáveis</p></div>
+      <div class="card"><h3>DevSecOps</h3><p>SAST, DAST, SCA, scan de imagens</p></div>
+      <div class="card"><h3>Auditoria</h3><p>Logs à prova de alteração</p></div>
+      <div class="card"><h3>Continuidade</h3><p>DR e alta disponibilidade</p></div>
+    </div>
+    <div class="callout"><b>Teste o que dá errado:</b> exame no paciente errado · imagens incompletas · perda de conexão · duplicidade · falha na emissão de laudo.</div>
+  </div>
+</section>
+
+<!-- 12 SIM STORAGE -->
+<section class="slide" data-title="Simulador de armazenamento">
+  <div class="inner">
+    <div class="eyebrow">12 · Armazenamento</div>
+    <h2>O maior custo recorrente.</h2>
+    <p class="sub" style="font-size:16px;margin-bottom:20px">Por exame: RX 5–30 MB · US 10–100 · MG 50–300 · TC 100–1.000 · RM 100–800 · PET-CT 200–2.000 MB</p>
+    <div class="sim">
+      <div class="card">
+        <div class="ctrl"><label>Clínicas <b id="s_cl_v"></b></label><input type="range" id="s_cl" min="1" max="200" value="10"></div>
+        <div class="ctrl"><label>Exames por clínica / mês <b id="s_ex_v"></b></label><input type="range" id="s_ex" min="100" max="10000" step="100" value="1000"></div>
+        <div class="ctrl"><label>Tamanho médio por exame <b id="s_mb_v"></b></label><input type="range" id="s_mb" min="5" max="2000" step="5" value="200"></div>
+        <div class="ctrl"><label>Período de retenção <b id="s_yr_v"></b></label><input type="range" id="s_yr" min="1" max="20" value="5"></div>
+        <div class="ctrl"><label>Cópias</label><div class="seg" id="s_cp"><button data-v="1">1 cópia</button><button data-v="2" class="on">2 cópias</button><button data-v="3">3 cópias</button></div></div>
+        <div class="ctrl" style="margin-bottom:0"><label>Custo hipotético por GB/mês (R$)</label><input type="number" id="s_pr" value="0.22" step="0.01" min="0"></div>
+      </div>
+      <div>
+        <div class="kpis">
+          <div class="kpi"><small>Novos exames / mês</small><strong id="s_o1"></strong></div>
+          <div class="kpi"><small>Novos dados / mês</small><strong id="s_o2"></strong></div>
+          <div class="kpi"><small>Capacidade acumulada</small><strong id="s_o3"></strong></div>
+          <div class="kpi"><small>Custo médio / exame armazenado</small><strong id="s_o5"></strong></div>
+          <div class="kpi hero"><small>Custo mensal ao final do período</small><strong id="s_o4"></strong></div>
+        </div>
+        <div class="card" style="margin-top:12px"><small class="mute" style="font-size:13px">Crescimento por ano</small><div class="bars" id="s_bars"></div></div>
+      </div>
+    </div>
+    <p class="note">Modelo simplificado: sem compressão, exclusão, tiering, tráfego, requisições ou impostos. Custo unitário hipotético, não cotação AWS. Use lifecycle e classes de armazenamento para reduzir.</p>
+  </div>
+</section>
+
+<!-- 13 -->
+<section class="slide" data-title="Equipe">
+  <div class="inner">
+    <div class="eyebrow">13 · Pessoas</div>
+    <h2>Começa com 5.<br>Escala para 25.</h2>
+    <div class="grid g2" style="margin-top:20px;align-items:start">
+      <div class="card">
+        <h3>Equipe inicial</h3>
+        <ul class="clean">
+          <li>Arquiteto Cloud / DevOps<b>1</b></li>
+          <li>Dev Backend<b>1</b></li>
+          <li>Dev Frontend<b>1</b></li>
+          <li>Especialista PACS / DICOM<b>1</b></li>
+          <li>Radiologista consultor<b>1</b></li>
+          <li>Regulatório · LGPD · Contador<span class="tag n">Consultoria</span></li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Expansão</h3>
+        <ul class="clean">
+          <li>CTO · Product Manager<b>2</b></li>
+          <li>Desenvolvedores<b>3–6</b></li>
+          <li>DevOps/SRE · QA · Security<b>3–5</b></li>
+          <li>Engenheiros de IA<b>1–2</b></li>
+          <li>Integração hospitalar<b>2</b></li>
+          <li>Suporte · CS · Comercial<b>4–8</b></li>
+        </ul>
+      </div>
+    </div>
+    <p class="note">No início, várias funções podem ser acumuladas pela mesma pessoa.</p>
+  </div>
+</section>
+
+<!-- 14 -->
+<section class="slide" data-title="Investimento">
+  <div class="inner">
+    <div class="eyebrow">14 · Investimento</div>
+    <h2>Três cenários.<br>Três ordens de grandeza.</h2>
+    <div class="grid g3" style="margin-top:20px">
+      <div class="card">
+        <span class="tag g">Laboratório / PoC</span>
+        <div class="big" style="margin:16px 0 6px">R$ 0,5–10 mil</div>
+        <p>Você sozinho, dados sintéticos ou públicos. Cloud R$ 150–800/mês.</p>
+        <div class="pbar" style="margin-top:18px"><i style="width:1%;background:var(--green)"></i></div>
+      </div>
+      <div class="card">
+        <span class="tag">MVP comercial</span>
+        <div class="big" style="margin:16px 0 6px">R$ 60–240 mil</div>
+        <p>Dev, jurídico/LGPD, consultoria médica e regulatória, segurança, implantação. Infra R$ 1,5–8 mil/mês.</p>
+        <div class="pbar" style="margin-top:18px"><i style="width:16%;background:var(--blue)"></i></div>
+      </div>
+      <div class="card">
+        <span class="tag o">Plataforma profissional</span>
+        <div class="big" style="margin:16px 0 6px">R$ 0,3–1,5 mi+</div>
+        <p>Regularização aplicável, alta disponibilidade, equipe especializada, suporte comercial.</p>
+        <div class="pbar" style="margin-top:18px"><i style="width:100%;background:var(--orange)"></i></div>
+      </div>
+    </div>
+    <p class="note">Barras comparam os tetos de cada cenário. Estimativas para planejamento, não orçamentos de fornecedores.</p>
+  </div>
+</section>
+
+<!-- 15 SIM REVENUE -->
+<section class="slide" data-title="Monetização e simulador SaaS">
+  <div class="inner">
+    <div class="eyebrow">15 · Monetização</div>
+    <h2>Receita recorrente,<br>vários motores.</h2>
+    <p class="sub">Assinatura R$ 499–4.999/unidade · R$ 0,50–3,00/exame · setup R$ 2–10 mil · gateway as a service · white label · suporte premium · módulos de IA.</p>
+    <div class="sim">
+      <div class="card">
+        <div class="ctrl"><label>Clientes ativos <b id="r_cl_v"></b></label><input type="range" id="r_cl" min="1" max="500" value="30"></div>
+        <div class="ctrl"><label>Mensalidade média <b id="r_tk_v"></b></label><input type="range" id="r_tk" min="199" max="9999" step="50" value="1499"></div>
+        <div class="grid g2" style="gap:12px">
+          <div class="ctrl" style="margin-bottom:0"><label>Custo fixo mensal (R$)</label><input type="number" id="r_fx" value="15000" step="500" min="0"></div>
+          <div class="ctrl" style="margin-bottom:0"><label>Custo por cliente (R$)</label><input type="number" id="r_vc" value="350" step="10" min="0"></div>
+        </div>
+        <div class="ctrl" style="margin:18px 0 0"><label>Taxa de implantação (R$, única) <b id="r_su_v"></b></label><input type="range" id="r_su" min="0" max="10000" step="500" value="3000"></div>
+      </div>
+      <div>
+        <div class="kpis">
+          <div class="kpi hero"><small>Receita recorrente mensal — MRR</small><strong id="r_o1"></strong></div>
+          <div class="kpi"><small>ARR</small><strong id="r_o2"></strong></div>
+          <div class="kpi"><small>Custos mensais</small><strong id="r_o3"></strong></div>
+          <div class="kpi" id="r_k4"><small>Resultado mensal</small><strong id="r_o4"></strong></div>
+          <div class="kpi" id="r_k5"><small>Margem simulada</small><strong id="r_o5"></strong></div>
+          <div class="kpi"><small>Ponto de equilíbrio</small><strong id="r_o6"></strong></div>
+          <div class="kpi"><small>Receita de implantação (total)</small><strong id="r_o7"></strong></div>
+        </div>
+      </div>
+    </div>
+    <p class="note">Simulação hipotética. Não inclui impostos, CAC, inadimplência ou investimentos — não representa lucro líquido.</p>
+  </div>
+</section>
+
+<!-- 16 -->
+<section class="slide" data-title="Laboratório sem equipamentos">
+  <div class="inner">
+    <div class="eyebrow">16 · Laboratório</div>
+    <h2>Um notebook.<br>Um hospital simulado.</h2>
+    <p class="sub">Docker + bases públicas de imagens bastam para desenvolver e demonstrar.</p>
+    <div class="flow">
+      <div class="step"><b>Simulador</b><span>Pynetdicom + arquivos DICOM</span></div><div class="arrow">→</div>
+      <div class="step"><b>Orthanc</b><span>Recepção e armazenamento</span></div><div class="arrow">→</div>
+      <div class="step"><b>OHIF</b><span>Visualização no navegador</span></div><div class="arrow">→</div>
+      <div class="step" style="background:#1d1d1f;color:#fff;border:0"><b>Seu SaaS</b><span style="color:#a1a1a6">FastAPI + React + Postgres</span></div>
+    </div>
+    <div class="grid g3" style="margin-top:16px">
+      <div class="card"><h3><a href="https://dicom.offis.de/" target="_blank" rel="noopener">DCMTK ↗</a></h3><p>Simular comunicação DICOM por CLI</p></div>
+      <div class="card"><h3><a href="https://github.com/pydicom/pynetdicom" target="_blank" rel="noopener">Pynetdicom ↗</a> · <a href="https://pydicom.github.io/" target="_blank" rel="noopener">Pydicom ↗</a></h3><p>Simular equipamentos e manipular DICOM em Python</p></div>
+      <div class="card"><h3><a href="https://www.cancerimagingarchive.net/" target="_blank" rel="noopener">TCIA ↗</a></h3><p>Conjuntos públicos de imagens — verifique a licença de uso</p></div>
+    </div>
+    <p class="note">Suficiente para desenvolver e demonstrar. Não comprova segurança para uso clínico.</p>
+  </div>
+</section>
+
+<!-- 17 -->
+<section class="slide" data-title="Roadmap">
+  <div class="inner">
+    <div class="eyebrow">17 · Roadmap</div>
+    <h2>12 meses, seis fases.</h2>
+    <div class="road" style="margin-top:20px">
+      <div class="card"><div class="when">Mês 1</div><h3>Fundamentos</h3><p>DICOM, Orthanc, OHIF, Docker, simulador.</p></div>
+      <div class="card"><div class="when">Meses 2–3</div><h3>MVP</h3><p>Backend, frontend, auth, pacientes, multi-tenancy.</p></div>
+      <div class="card"><div class="when">Meses 3–5</div><h3>Cloud</h3><p>Storage, gateway, Terraform, CI/CD, backup.</p></div>
+      <div class="card" style="border:2px solid var(--orange)"><div class="when" style="color:var(--orange)">Meses 1–8</div><h3>Regulação</h3><p>Enquadramento, LGPD, riscos, validação.</p></div>
+      <div class="card"><div class="when">Meses 8–10</div><h3>Piloto</h3><p>Clínica parceira, após liberações.</p></div>
+      <div class="card"><div class="when">Meses 10–12+</div><h3>Vendas</h3><p>Assinaturas, onboarding, suporte.</p></div>
+    </div>
+    <div style="margin-top:22px;position:relative;height:56px">
+      <div style="position:absolute;left:0;right:0;top:12px;height:4px;background:#e3e3e8;border-radius:4px"></div>
+      <div style="position:absolute;left:0;width:8.3%;top:8px;height:12px;background:var(--blue);border-radius:6px" title="Fundamentos"></div>
+      <div style="position:absolute;left:8.3%;width:16.7%;top:8px;height:12px;background:#4b9ef0;border-radius:6px"></div>
+      <div style="position:absolute;left:16.7%;width:25%;top:26px;height:12px;background:#7fb9f5;border-radius:6px"></div>
+      <div style="position:absolute;left:0;width:66.7%;top:42px;height:8px;background:var(--orange);opacity:.7;border-radius:6px"></div>
+      <div style="position:absolute;left:58.3%;width:25%;top:8px;height:12px;background:var(--purple);border-radius:6px"></div>
+      <div style="position:absolute;left:75%;width:25%;top:26px;height:12px;background:var(--green);border-radius:6px"></div>
+    </div>
+    <p class="note">Cronograma ilustrativo. Regularização e validação clínica podem exigir prazos maiores.</p>
+  </div>
+</section>
+
+<!-- 18 CHECKLIST -->
+<section class="slide" data-title="MVP recomendado">
+  <div class="inner">
+    <div class="eyebrow">18 · MVP</div>
+    <h2>Cloud PACS para<br>pequenas clínicas.</h2>
+    <p class="sub">Arquivo, transmissão e gestão de exames — sem finalidade diagnóstica até o enquadramento regulatório.</p>
+    <div class="progress-ring"><div class="pbar"><i id="ck_bar"></i></div><b id="ck_txt" style="font-variant-numeric:tabular-nums">0/18</b><button id="ck_reset" style="border:0;background:none;color:var(--blue);font:inherit;font-size:14px;cursor:pointer">Limpar</button></div>
+    <div class="check" id="checklist"></div>
+    <p class="note">Depois: IA diagnóstica, apps nativos, multicloud, reconstrução 3D, RIS completo. O progresso fica salvo no seu navegador.</p>
+  </div>
+</section>
+
+<!-- 19 -->
+<section class="slide" data-title="O que você domina">
+  <div class="inner">
+    <div class="eyebrow">19 · Gap de conhecimento</div>
+    <h2>Metade do caminho<br>já está percorrido.</h2>
+    <div class="grid g2" style="margin-top:20px">
+      <div class="card">
+        <span class="tag g">Você já domina</span>
+        <ul class="clean" style="margin-top:8px">
+          <li>AWS · Azure · GCP · OCI<span>✓</span></li>
+          <li>Docker · Kubernetes<span>✓</span></li>
+          <li>Terraform · Ansible · CI/CD<span>✓</span></li>
+          <li>Python · APIs REST<span>✓</span></li>
+          <li>Monitoramento · Zabbix<span>✓</span></li>
+          <li>IA · Arquitetura Cloud<span>✓</span></li>
+        </ul>
+      </div>
+      <div class="card">
+        <span class="tag o">Para aprender</span>
+        <ul class="clean" style="margin-top:8px">
+          <li>DICOM · PACS · RIS<span class="mute">→</span></li>
+          <li>Orthanc · OHIF<span class="mute">→</span></li>
+          <li>HL7 · FHIR<span class="mute">→</span></li>
+          <li>Integração com modalidades<span class="mute">→</span></li>
+          <li>Fluxo radiológico<span class="mute">→</span></li>
+          <li>ANVISA · LGPD saúde · validação<span class="mute">→</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 20 -->
+<section class="slide" data-title="Por onde começar">
+  <div class="inner">
+    <div class="eyebrow">20 · Estratégia</div>
+    <h2>Cinco níveis.<br>Um de cada vez.</h2>
+    <div class="levels" style="margin-top:24px">
+      <div class="lvl" style="background:#0071e3;height:170px"><b>1</b><h3>Cloud PACS</h3><p>Receber, armazenar, disponibilizar.</p></div>
+      <div class="lvl" style="background:#3a5fe0;height:200px"><b>2</b><h3>PACS SaaS</h3><p>Multi-tenancy e assinaturas.</p></div>
+      <div class="lvl" style="background:#5f4fdd;height:230px"><b>3</b><h3>PACS + RIS</h3><p>Fluxo radiológico completo.</p></div>
+      <div class="lvl" style="background:#8443dc;height:260px"><b>4</b><h3>Digital Radiology</h3><p>Laudos, portais, integrações.</p></div>
+      <div class="lvl" style="background:#b03bb8;height:290px"><b>5</b><h3>AI Healthcare</h3><p>IA e automação avançada.</p></div>
+    </div>
+    <div class="callout"><b>Primeiro desafio:</b> Orthanc + OHIF em Docker, um "tomógrafo" simulado enviando DICOM, imagens servidas por uma app web. Viável sozinho, sem equipamento médico.</div>
+  </div>
+</section>
+
+<!-- FINAL -->
+<section class="slide dark" data-title="Próximo passo">
+  <div class="inner" style="text-align:center;align-items:center">
+    <div class="eyebrow">Próximo passo</div>
+    <h1>PRD Mestre.</h1>
+    <p class="sub" style="margin:24px auto 40px;max-width:760px">Um Product Requirements Document como fonte única de verdade — para construir com Claude Code e vibe coding estruturado.</p>
+    <div class="grid g4" style="width:100%;max-width:1000px;text-align:left">
+      <div class="card"><p>Arquitetura técnica · Requisitos funcionais e não funcionais</p></div>
+      <div class="card"><p>Modelo de dados · APIs · Infra cloud · Repositórios</p></div>
+      <div class="card"><p>Wireframes · Inventário de equipamentos e licenças</p></div>
+      <div class="card"><p>Checklist regulatório · Financeiro · Roadmap · Backlog</p></div>
+    </div>
+    <p class="note" style="margin:48px auto 0;text-align:center">Material de planejamento. Valores são estimativas; questões sanitárias e jurídicas exigem especialistas.</p>
+  </div>
+</section>
+
+</main>
+
+<nav class="nav" aria-label="Navegação">
+  <button id="prev" aria-label="Anterior">‹</button>
+  <span class="count" id="count">1 / 22</span>
+  <button id="next" aria-label="Próximo">›</button>
+  <button id="menuBtn" aria-label="Índice" style="font-size:15px">☰</button>
+</nav>
+
+<div class="menu" id="menu"><h2>Índice</h2><ol id="menuList"></ol></div>
+
+<script>
+(()=>{
+const slides=[...document.querySelectorAll('.slide')];
+const N=slides.length;let cur=0;
+const count=document.getElementById('count'),top=document.getElementById('topbar');
+function go(i,push=true){
+  i=Math.max(0,Math.min(N-1,i));
+  slides[cur].classList.remove('active');cur=i;slides[cur].classList.add('active');slides[cur].scrollTop=0;
+  count.textContent=(cur+1)+' / '+N;top.style.width=((cur+1)/N*100)+'%';
+  document.body.classList.toggle('dark-mode',slides[cur].classList.contains('dark'));
+  if(push){try{history.replaceState(null,'','#'+(cur+1))}catch(e){}}
+}
+document.getElementById('prev').onclick=()=>go(cur-1);
+document.getElementById('next').onclick=()=>go(cur+1);
+const menu=document.getElementById('menu'),ml=document.getElementById('menuList');
+slides.forEach((s,i)=>{const li=document.createElement('li');li.innerHTML='<span>'+(i===0?'—':i===N-1?'—':String(i).padStart(2,'0'))+'</span>'+s.dataset.title;li.onclick=()=>{go(i);menu.classList.remove('open')};ml.appendChild(li)});
+document.getElementById('menuBtn').onclick=()=>menu.classList.toggle('open');
+document.addEventListener('keydown',e=>{
+  if(e.target.matches('input'))return;
+  if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();go(cur+1)}
+  else if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();go(cur-1)}
+  else if(e.key==='Home')go(0);else if(e.key==='End')go(N-1);
+  else if(e.key==='m'||e.key==='M')menu.classList.toggle('open');
+  else if(e.key==='Escape')menu.classList.remove('open');
+});
+let tx=null,ty=null;
+document.addEventListener('touchstart',e=>{if(e.target.closest('input,button,label'))return;tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
+document.addEventListener('touchend',e=>{if(tx===null)return;const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5)go(cur+(dx<0?1:-1));tx=null});
+const fromHash=()=>{const h=parseInt(location.hash.slice(1));return isNaN(h)?0:h-1};go(fromHash(),false);
+window.addEventListener('hashchange',()=>{const i=fromHash();if(i!==cur)go(i,false)});
+
+/* formatters */
+const brl=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const num=v=>v.toLocaleString('pt-BR');
+const size=tb=>tb>=1000?(tb/1000).toLocaleString('pt-BR',{maximumFractionDigits:2})+' PB':tb>=1?tb.toLocaleString('pt-BR',{maximumFractionDigits:1})+' TB':(tb*1000).toLocaleString('pt-BR',{maximumFractionDigits:0})+' GB';
+const $=id=>document.getElementById(id);
+
+/* storage sim */
+let copies=2;
+$('s_cp').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('s_cp').querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');copies=+b.dataset.v;storage()});
+function storage(){
+  const cl=+$('s_cl').value,ex=+$('s_ex').value,mb=+$('s_mb').value,yr=+$('s_yr').value,pr=parseFloat($('s_pr').value)||0;
+  $('s_cl_v').textContent=num(cl);$('s_ex_v').textContent=num(ex);$('s_mb_v').textContent=num(mb)+' MB';$('s_yr_v').textContent=yr+(yr>1?' anos':' ano');
+  const exams=cl*ex,tbMonth=exams*mb/1e6,total=tbMonth*12*yr*copies,cost=total*1000*pr;
+  $('s_o1').textContent=num(exams);$('s_o2').textContent=size(tbMonth);$('s_o3').textContent=size(total);$('s_o4').textContent=brl(cost);
+  $('s_o5').textContent=brl(mb/1000*copies*pr)+'/mês';
+  const bars=$('s_bars');bars.innerHTML='';
+  const show=Math.min(yr,10),step=yr/show;
+  for(let k=1;k<=show;k++){const y=Math.round(k*step);const v=tbMonth*12*y*copies;const b=document.createElement('div');b.className='bar';b.innerHTML='<em>'+size(v)+'</em><i style="height:'+(v/total*100*0.78)+'%"></i><span style="margin-top:6px">Ano '+y+'</span>';bars.appendChild(b)}
+}
+['s_cl','s_ex','s_mb','s_yr','s_pr'].forEach(id=>$(id).addEventListener('input',storage));storage();
+
+/* revenue sim */
+function revenue(){
+  const cl=+$('r_cl').value,tk=+$('r_tk').value,fx=parseFloat($('r_fx').value)||0,vc=parseFloat($('r_vc').value)||0,su=+$('r_su').value;
+  $('r_cl_v').textContent=num(cl);$('r_tk_v').textContent=brl(tk);$('r_su_v').textContent=brl(su);
+  const mrr=cl*tk,costs=fx+cl*vc,res=mrr-costs,m=mrr?res/mrr*100:0;
+  $('r_o1').textContent=brl(mrr);$('r_o2').textContent=brl(mrr*12);$('r_o3').textContent=brl(costs);$('r_o4').textContent=brl(res);
+  $('r_o5').textContent=m.toLocaleString('pt-BR',{maximumFractionDigits:1})+'%';
+  $('r_o6').textContent=tk>vc?Math.ceil(fx/(tk-vc))+' clientes':'inviável';
+  $('r_o7').textContent=brl(su*cl);
+  $('r_k4').className='kpi '+(res>=0?'pos':'neg');$('r_k5').className='kpi '+(res>=0?'pos':'neg');
+}
+['r_cl','r_tk','r_fx','r_vc','r_su'].forEach(id=>$(id).addEventListener('input',revenue));revenue();
+
+/* checklist */
+const items=['Servidor PACS com Orthanc','Visualizador OHIF (lab)','Simulador de equipamento DICOM','Cadastro de clínicas','Cadastro de pacientes','Usuários e permissões','Recepção automática de exames','Exames armazenados no S3','Portal de consulta de exames','Compartilhamento seguro','Gateway DICOM local','Isolamento entre clientes','Dashboard administrativo','Backup e auditoria','Infra com Terraform','Pipeline CI/CD','Monitoramento com Zabbix','Avaliação jurídica e regulatória'];
+const KEY='pacs-mvp-checklist';let st={};try{st=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+const ck=$('checklist');
+items.forEach((t,i)=>{const l=document.createElement('label');l.innerHTML='<input type="checkbox" data-i="'+i+'"'+(st[i]?' checked':'')+'><span>'+t+'</span>';ck.appendChild(l)});
+function upd(){const boxes=[...ck.querySelectorAll('input')];const d=boxes.filter(b=>b.checked).length;$('ck_txt').textContent=d+'/'+items.length;$('ck_bar').style.width=(d/items.length*100)+'%';boxes.forEach(b=>st[b.dataset.i]=b.checked);try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
+ck.addEventListener('change',upd);$('ck_reset').onclick=()=>{ck.querySelectorAll('input').forEach(b=>b.checked=false);upd()};upd();
+})();
+</script>
+</body>
+</html>
